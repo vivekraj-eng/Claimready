@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { CheckSeverity, QaStatus } from '@/types/claim';
+import type { FlagSeverity, QaStatus } from '@/types/claim';
 
 const STATUS_CONFIG: Record<
   QaStatus,
@@ -17,7 +17,7 @@ const STATUS_CONFIG: Record<
     Icon: AlertTriangle,
   },
   flagged: {
-    label: 'Flagged',
+    label: 'High Risk',
     className: 'border-status-red-border bg-status-red-bg text-status-red-text',
     Icon: XCircle,
   },
@@ -39,33 +39,39 @@ export function StatusBadge({ status, className }: { status: QaStatus; className
   );
 }
 
-const SEVERITY_CONFIG: Record<
-  CheckSeverity,
+const FLAG_SEVERITY_CONFIG: Record<
+  FlagSeverity,
   { label: string; className: string; Icon: typeof CheckCircle2 }
 > = {
-  pass: {
-    label: 'Pass',
-    className: 'border-status-green-border bg-status-green-bg text-status-green-text',
-    Icon: CheckCircle2,
-  },
-  warning: {
-    label: 'Warning',
-    className: 'border-status-amber-border bg-status-amber-bg text-status-amber-text',
-    Icon: AlertTriangle,
-  },
-  issue: {
-    label: 'Issue',
+  high: {
+    label: 'High',
     className: 'border-status-red-border bg-status-red-bg text-status-red-text',
     Icon: XCircle,
   },
+  medium: {
+    label: 'Medium',
+    className: 'border-status-amber-border bg-status-amber-bg text-status-amber-text',
+    Icon: AlertTriangle,
+  },
+  low: {
+    label: 'Low',
+    className: 'border-status-green-border bg-status-green-bg text-status-green-text',
+    Icon: CheckCircle2,
+  },
 };
 
-export function SeverityBadge({ severity, className }: { severity: CheckSeverity; className?: string }) {
-  const { label, className: toneClass, Icon } = SEVERITY_CONFIG[severity];
+export function FlagSeverityBadge({
+  severity,
+  className,
+}: {
+  severity: FlagSeverity;
+  className?: string;
+}) {
+  const { label, className: toneClass, Icon } = FLAG_SEVERITY_CONFIG[severity];
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide',
         toneClass,
         className,
       )}

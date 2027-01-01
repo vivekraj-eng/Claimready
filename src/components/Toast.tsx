@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
-import { useApp } from '@/context/AppContext';
+import { useClaims } from '@/context/ClaimContext';
 import { cn } from '@/lib/utils';
 
 export function Toast() {
-  const { toast, dismissToast } = useApp();
+  const { toast, dismissToast } = useClaims();
 
   return (
     <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm flex-col items-end">

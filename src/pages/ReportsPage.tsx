@@ -1,24 +1,23 @@
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { BarChart3, DatabaseBackup, Download, FilePlus2 } from 'lucide-react';
-import { useApp } from '@/context/AppContext';
-import { deriveQaStatus, formatCurrency, runDeterministicChecks } from '@/lib/utils';
+import { useClaims } from '@/context/ClaimContext';
+import { evaluateClaim, formatINR } from '@/lib/ruleEngine';
 
 export function ReportsPage() {
-  const { claims, loadSampleClaims, exportCurrentReport } = useApp();
+  const { claims, loadSampleClaims, exportCurrentReport } = useClaims();
+  const prefersReducedMotion = useReducedMotion();
 
-  const readyCount = claims.filter((c) => deriveQaStatus(c) === 'ready').length;
-  const needsReviewCount = claims.filter((c) => deriveQaStatus(c) === 'needs_review').length;
-  const flaggedCount = claims.filter((c) => deriveQaStatus(c) === 'flagged').length;
-  const totalBilled = claims.reduce((sum, c) => sum + c.billedAmount, 0);
+  const hoverMotion = prefersReducedMotion ? undefined : { y: -1 };
+  const tapMotion = prefersReducedMotion ? undefined : { scale: 0.97 };
 
-  const issueCount = claims.reduce(
-    (sum, c) => sum + runDeterministicChecks(c).filter((chk) => chk.severity === 'issue').length,
-    0,
-  );
-  const warningCount = claims.reduce(
-    (sum, c) => sum + runDeterministicChecks(c).filter((chk) => chk.severity === 'warning').length,
-    0,
-  );
+  const evaluations = claims.map((claim) => ({ claim, evaluation: evaluateClaim(claim) }));
+  const readyCount = evaluations.filter((e) => e.evaluation.status === 'ready').length;
+  const needsReviewCount = evaluations.filter((e) => e.evaluation.status === 'needs_review').length;
+  const flaggedCount = evaluations.filter((e) => e.evaluation.status === 'flagged').length;
+  const totalBilled = claims.reduce((sum, c) => sum + c.statedBillTotal, 0);
+  const totalAtRisk = evaluations.reduce((sum, e) => sum + e.evaluation.amountAtRisk, 0);
+  const totalOpenFlags = evaluations.reduce((sum, e) => sum + e.evaluation.openFlags.length, 0);
 
   const pct = (count: number) => (claims.length === 0 ? 0 : Math.round((count / claims.length) * 100));
 
@@ -30,17 +29,19 @@ export function ReportsPage() {
             Pre-Submission QA Report
           </h2>
           <p className="text-sm text-text-secondary">
-            Live totals calculated solely from claims currently loaded in your local browser workspace.
+            Live metrics computed strictly from claims currently stored in your local workspace — <strong>zero fabricated statistics</strong>.
           </p>
         </div>
-        <button
+        <motion.button
           type="button"
+          whileHover={hoverMotion}
+          whileTap={tapMotion}
           onClick={exportCurrentReport}
           className="inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
         >
           <Download className="h-4 w-4" />
           Export JSON Report
-        </button>
+        </motion.button>
       </section>
 
       {claims.length === 0 ? (
@@ -50,17 +51,19 @@ export function ReportsPage() {
           </div>
           <h3 className="mt-4 text-base font-semibold text-text-primary">No claim data to summarize yet</h3>
           <p className="mt-1.5 max-w-md text-sm text-text-secondary">
-            Load the 3 synthetic sample claims or create a draft claim to generate a live QA breakdown. You can still export an empty report snapshot above.
+            Load the 3 synthetic sample packets or add a custom draft to view live INR risk exposure and readiness breakdowns.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-            <button
+            <motion.button
               type="button"
+              whileHover={hoverMotion}
+              whileTap={tapMotion}
               onClick={loadSampleClaims}
               className="inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
             >
               <DatabaseBackup className="h-4 w-4" />
               Load Sample Claims
-            </button>
+            </motion.button>
             <Link
               to="/new"
               className="inline-flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-surface-muted"
@@ -75,32 +78,32 @@ export function ReportsPage() {
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-card border border-border bg-surface-elevated p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Total Claims</p>
-              <p className="mt-2 text-2xl font-semibold text-text-primary">{claims.length}</p>
+              <p className="mt-2 text-2xl font-bold text-text-primary">{claims.length}</p>
             </div>
             <div className="rounded-card border border-border bg-surface-elevated p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Total Billed</p>
-              <p className="mt-2 text-2xl font-semibold text-text-primary">{formatCurrency(totalBilled)}</p>
+              <p className="mt-2 text-2xl font-bold text-text-primary">{formatINR(totalBilled)}</p>
             </div>
             <div className="rounded-card border border-border bg-surface-elevated p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Open Warnings</p>
-              <p className="mt-2 text-2xl font-semibold text-text-primary">{warningCount}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Amount at Risk</p>
+              <p className="mt-2 text-2xl font-bold text-text-primary">{formatINR(totalAtRisk)}</p>
             </div>
             <div className="rounded-card border border-border bg-surface-elevated p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Blocking Issues</p>
-              <p className="mt-2 text-2xl font-semibold text-text-primary">{issueCount}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Open Flags</p>
+              <p className="mt-2 text-2xl font-bold text-text-primary">{totalOpenFlags}</p>
             </div>
           </section>
 
           <section className="rounded-card border border-border bg-surface-elevated p-6">
             <h3 className="text-sm font-semibold text-text-primary">QA Status Distribution</h3>
             <p className="mt-0.5 text-xs text-text-muted">
-              Based strictly on deterministic checks run against your {claims.length} local claim(s).
+              Derived live from deterministic rule evaluations across your {claims.length} local packet(s).
             </p>
             <div className="mt-5 space-y-4">
               {[
                 { label: 'Ready', count: readyCount, barClass: 'bg-status-green-text' },
                 { label: 'Needs Review', count: needsReviewCount, barClass: 'bg-status-amber-text' },
-                { label: 'Flagged', count: flaggedCount, barClass: 'bg-status-red-text' },
+                { label: 'High Risk', count: flaggedCount, barClass: 'bg-status-red-text' },
               ].map((row) => (
                 <div key={row.label} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">

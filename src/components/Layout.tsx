@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  ArrowLeft,
   BarChart3,
   BookOpen,
   ClipboardCheck,
@@ -26,7 +27,7 @@ import {
 } from 'lucide-react';
 import { BackgroundGrid } from '@/components/BackgroundGrid';
 import { Toast } from '@/components/Toast';
-import { useApp } from '@/context/AppContext';
+import { useClaims } from '@/context/ClaimContext';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
@@ -47,6 +48,12 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/about', label: 'About', shortLabel: 'About', section: 'Reference', Icon: Info },
 ];
 
+const QUICK_JUMP_TABS = [
+  { to: '/', label: 'Dashboard', Icon: LayoutDashboard },
+  { to: '/review', label: 'Review', Icon: ClipboardCheck },
+  { to: '/reports', label: 'Reports', Icon: BarChart3 },
+] as const;
+
 export function Layout({ children }: { children: ReactNode }) {
   const {
     theme,
@@ -63,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
     loadSampleClaims,
     exportCurrentReport,
     resetLocalData,
-  } = useApp();
+  } = useClaims();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -73,11 +80,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const isDashboard = location.pathname === '/';
   const currentNav =
     NAV_ITEMS.find((item) => (item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))) ??
     NAV_ITEMS[0];
 
-  // Ctrl+K / Cmd+K global search focus shortcut
+  const hoverMotion = prefersReducedMotion ? undefined : { y: -1 };
+  const tapMotion = prefersReducedMotion ? undefined : { scale: 0.97 };
+
+  // Ctrl+K / Cmd+K global search focus shortcut + Escape to close menus
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -110,15 +121,19 @@ export function Layout({ children }: { children: ReactNode }) {
     setMobileMenuOpen(false);
   }, [location.pathname, setMobileMenuOpen]);
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   const handleSearchSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (location.pathname !== '/history') {
       navigate('/history');
     }
-  };
-
-  const handleSearchChange = (value: string) => {
-    setSearchQuery(value);
   };
 
   const handleLoadSample = () => {
@@ -167,12 +182,12 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
       </AnimatePresence>
 
-      {/* Desktop Left Sidebar */}
+      {/* Left Sidebar */}
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-border bg-surface transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
-          sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[244px]',
-          mobileMenuOpen ? 'w-[244px] translate-x-0' : '-translate-x-full lg:translate-x-0',
+          sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[238px]',
+          mobileMenuOpen ? 'w-[238px] translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
       >
         {/* Brand header */}
@@ -187,9 +202,13 @@ export function Layout({ children }: { children: ReactNode }) {
             className="flex min-w-0 items-center gap-2.5 rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             title="ClaimReady — Dashboard"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+            <motion.span
+              whileHover={hoverMotion}
+              whileTap={tapMotion}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+            >
               <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={2.2} />
-            </span>
+            </motion.span>
             <div className={cn('min-w-0 truncate', sidebarCollapsed && 'lg:hidden')}>
               <span className="block truncate text-[15px] font-semibold leading-tight tracking-tight text-text-primary">
                 ClaimReady
@@ -199,14 +218,15 @@ export function Layout({ children }: { children: ReactNode }) {
               </span>
             </div>
           </NavLink>
-          <button
+          <motion.button
             type="button"
+            whileTap={tapMotion}
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation menu"
             className="rounded-control p-1.5 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary lg:hidden"
           >
             <X className="h-4 w-4" />
-          </button>
+          </motion.button>
         </div>
 
         {/* Navigation links */}
@@ -226,25 +246,27 @@ export function Layout({ children }: { children: ReactNode }) {
                 <ul className="space-y-1">
                   {items.map(({ to, label, Icon }) => (
                     <li key={to}>
-                      <NavLink
-                        to={to}
-                        end={to === '/'}
-                        title={sidebarCollapsed ? label : undefined}
-                        className={({ isActive }) =>
-                          cn(
-                            'group flex items-center gap-3 rounded-control px-2.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                            sidebarCollapsed && 'lg:justify-center lg:px-0',
-                            isActive
-                              ? 'bg-accent-soft text-accent'
-                              : 'text-text-secondary hover:bg-surface-muted hover:text-text-primary',
-                          )
-                        }
-                      >
-                        <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
-                        <span className={cn('truncate', sidebarCollapsed && 'lg:hidden')}>
-                          {label}
-                        </span>
-                      </NavLink>
+                      <motion.div whileHover={hoverMotion} whileTap={tapMotion}>
+                        <NavLink
+                          to={to}
+                          end={to === '/'}
+                          title={sidebarCollapsed ? label : undefined}
+                          className={({ isActive }) =>
+                            cn(
+                              'group flex items-center gap-3 rounded-control px-2.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                              sidebarCollapsed && 'lg:justify-center lg:px-0',
+                              isActive
+                                ? 'bg-accent-soft text-accent'
+                                : 'text-text-secondary hover:bg-surface-muted hover:text-text-primary',
+                            )
+                          }
+                        >
+                          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+                          <span className={cn('truncate', sidebarCollapsed && 'lg:hidden')}>
+                            {label}
+                          </span>
+                        </NavLink>
+                      </motion.div>
                     </li>
                   ))}
                 </ul>
@@ -283,22 +305,24 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Main Column */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Header Bar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
-          {/* Left: Sidebar toggle + Breadcrumb */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            {/* Mobile menu toggle */}
-            <button
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2.5 border-b border-border bg-surface px-3.5 sm:px-5">
+          {/* Left: Sidebar toggle + Highlighted Back Button + Breadcrumb */}
+          <div className="flex min-w-0 items-center gap-2">
+            <motion.button
               type="button"
+              whileHover={hoverMotion}
+              whileTap={tapMotion}
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary lg:hidden"
             >
               <Menu className="h-4 w-4" />
-            </button>
+            </motion.button>
 
-            {/* Desktop collapse toggle */}
-            <button
+            <motion.button
               type="button"
+              whileHover={hoverMotion}
+              whileTap={tapMotion}
               onClick={toggleSidebar}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -309,12 +333,27 @@ export function Layout({ children }: { children: ReactNode }) {
               ) : (
                 <PanelLeftClose className="h-4 w-4" />
               )}
-            </button>
+            </motion.button>
+
+            {/* Highlighted Back Button on all sub-pages */}
+            {!isDashboard && (
+              <motion.button
+                type="button"
+                whileHover={hoverMotion}
+                whileTap={tapMotion}
+                onClick={handleBack}
+                aria-label="Go back"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control border border-accent/30 bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Back</span>
+              </motion.button>
+            )}
 
             {/* Breadcrumb / Page Title */}
             <div className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="hidden text-text-muted sm:inline">{currentNav.section}</span>
-              <span className="hidden text-text-muted sm:inline" aria-hidden="true">
+              <span className="hidden text-text-muted xl:inline">{currentNav.section}</span>
+              <span className="hidden text-text-muted xl:inline" aria-hidden="true">
                 /
               </span>
               <h1 className="truncate font-semibold tracking-tight text-text-primary">
@@ -323,67 +362,98 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          {/* Center: Global Search */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="hidden max-w-md flex-1 items-center md:flex"
-            role="search"
-          >
-            <div className="relative flex w-full items-center">
-              <Search
-                className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder="Search claim ID, patient, or policy..."
-                aria-label="Global claim search"
-                className="h-9 w-full rounded-control border border-border bg-surface-muted pl-9 pr-20 text-sm text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
-              />
-              <div className="absolute right-2 flex items-center gap-1">
-                {searchQuery ? (
-                  <>
-                    {location.pathname !== '/history' && (
-                      <button
-                        type="submit"
-                        className="rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent-soft"
-                        title="Open filtered Claim History"
-                      >
-                        {matchingCount} hit{matchingCount === 1 ? '' : 's'}
-                      </button>
+          {/* Center: Quick-Jump Pills + Global Search */}
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-2.5 md:flex">
+            {/* Compact segmented quick-nav tabs */}
+            <nav
+              aria-label="Quick navigation"
+              className="hidden shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-muted p-0.5 xl:flex"
+            >
+              {QUICK_JUMP_TABS.map(({ to, label, Icon }) => {
+                const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === '/'}
+                    className={cn(
+                      'relative inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2.5 text-xs font-medium transition-colors',
+                      active ? 'text-accent-foreground' : 'text-text-secondary hover:text-text-primary',
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear search"
-                      className="rounded p-0.5 text-text-muted transition-colors hover:bg-surface hover:text-text-primary"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                ) : (
-                  <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-text-muted">
-                    Ctrl+K
-                  </kbd>
-                )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="top-quick-nav-pill"
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+                        className="absolute inset-0 rounded-[8px] bg-accent"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                    <span className="relative z-10">{label}</span>
+                  </NavLink>
+                );
+              })}
+            </nav>
+
+            {/* Search bar */}
+            <form onSubmit={handleSearchSubmit} className="w-full max-w-[300px]" role="search">
+              <div className="relative flex w-full items-center">
+                <Search
+                  className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search claim ID, patient, policy..."
+                  aria-label="Global claim search"
+                  className="h-9 w-full rounded-control border border-border bg-surface-muted pl-8 pr-16 text-xs text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
+                />
+                <div className="absolute right-2 flex items-center gap-1">
+                  {searchQuery ? (
+                    <>
+                      {location.pathname !== '/history' && (
+                        <button
+                          type="submit"
+                          className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-accent transition-colors hover:bg-accent-soft"
+                          title="Open filtered Claim History"
+                        >
+                          {matchingCount}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear search"
+                        className="rounded p-0.5 text-text-muted transition-colors hover:bg-surface hover:text-text-primary"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </>
+                  ) : (
+                    <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-text-muted">
+                      Ctrl+K
+                    </kbd>
+                  )}
+                </div>
               </div>
-            </div>
-          </form>
+            </form>
+          </div>
 
           {/* Right: 3-stack action cluster */}
           <div className="flex shrink-0 items-center gap-2">
-            {/* 1. Live / Demo Mode pill indicator */}
-            <button
+            <motion.button
               type="button"
+              whileHover={hoverMotion}
+              whileTap={tapMotion}
               onClick={toggleMode}
               aria-label={`Current mode: ${mode === 'demo' ? 'Demo Mode' : 'Live Mode'}. Click to toggle.`}
               title={
                 mode === 'demo'
-                  ? 'Demo Mode (offline synthetic data). Click to preview Live Mode status.'
-                  : 'Live Mode (/api/* not yet connected in Step 1). Click to return to Demo Mode.'
+                  ? 'Demo Mode (offline synthetic data). Click to toggle Live Mode.'
+                  : 'Live Mode (verification API offline). Click to return to Demo Mode.'
               }
               className={cn(
                 'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
@@ -400,27 +470,25 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="hidden sm:inline">
                 {mode === 'demo' ? 'Demo Mode' : 'Live Mode'}
               </span>
-            </button>
+            </motion.button>
 
-            {/* 2. Light / Dark theme toggle */}
-            <button
+            <motion.button
               type="button"
+              whileHover={hoverMotion}
+              whileTap={tapMotion}
               onClick={toggleTheme}
               aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
               title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
               className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary"
             >
-              {theme === 'light' ? (
-                <Moon className="h-4 w-4" />
-              ) : (
-                <Sun className="h-4 w-4" />
-              )}
-            </button>
+              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </motion.button>
 
-            {/* 3. 3-dot quick actions dropdown */}
             <div ref={menuContainerRef} className="relative">
-              <button
+              <motion.button
                 type="button"
+                whileHover={hoverMotion}
+                whileTap={tapMotion}
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
@@ -432,7 +500,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 )}
               >
                 <MoreVertical className="h-4 w-4" />
-              </button>
+              </motion.button>
 
               <AnimatePresence>
                 {menuOpen && (
@@ -480,8 +548,27 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {/* Compact mobile search bar */}
-        <div className="border-b border-border bg-surface px-4 py-2 md:hidden">
+        {/* Compact mobile quick-jump + search bar */}
+        <div className="space-y-2 border-b border-border bg-surface px-4 py-2 md:hidden">
+          <div className="flex items-center gap-1 rounded-control border border-border bg-surface-muted p-0.5">
+            {QUICK_JUMP_TABS.map(({ to, label, Icon }) => {
+              const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  className={cn(
+                    'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1.5 text-xs font-medium transition-colors',
+                    active ? 'bg-accent text-accent-foreground' : 'text-text-secondary',
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </NavLink>
+              );
+            })}
+          </div>
           <form onSubmit={handleSearchSubmit} className="relative flex items-center" role="search">
             <Search
               className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted"
@@ -490,7 +577,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <input
               type="text"
               value={searchQuery}
-              onChange={(event) => handleSearchChange(event.target.value)}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search claim ID, patient, or policy..."
               aria-label="Global claim search"
               className="h-9 w-full rounded-control border border-border bg-surface-muted pl-9 pr-9 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
@@ -508,8 +595,8 @@ export function Layout({ children }: { children: ReactNode }) {
           </form>
         </div>
 
-        {/* Page Content with Framer Motion transition */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Page Content */}
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 sm:py-7">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

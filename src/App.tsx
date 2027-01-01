@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Layout } from '@/components/Layout';
-import { AppProvider } from '@/context/AppContext';
+import { ClaimProvider } from '@/context/ClaimContext';
 import { AboutPage } from '@/pages/AboutPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { HistoryPage } from '@/pages/HistoryPage';
@@ -14,7 +14,7 @@ import { ReviewPage } from '@/pages/ReviewPage';
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AppProvider>
+      <ClaimProvider>
         <BrowserRouter>
           <Layout>
             <Routes>
@@ -78,7 +78,7 @@ export function App() {
             </Routes>
           </Layout>
         </BrowserRouter>
-      </AppProvider>
+      </ClaimProvider>
     </MotionConfig>
   );
 }
