@@ -4,10 +4,13 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Layout } from '@/components/Layout';
 import { ClaimProvider } from '@/context/ClaimContext';
 import { AboutPage } from '@/pages/AboutPage';
+import { AuditTrailPage } from '@/pages/AuditTrailPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { EvidenceSplitPage } from '@/pages/EvidenceSplitPage';
 import { HistoryPage } from '@/pages/HistoryPage';
 import { NewClaimPage } from '@/pages/NewClaimPage';
 import { PoliciesPage } from '@/pages/PoliciesPage';
+import { QuickFixPage } from '@/pages/QuickFixPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { ReviewPage } from '@/pages/ReviewPage';
 
@@ -71,6 +74,30 @@ export function App() {
                 element={
                   <ErrorBoundary routeName="About">
                     <AboutPage />
+                  </ErrorBoundary>
+                }
+              />
+              <Route
+                path="/quick-fix"
+                element={
+                  <ErrorBoundary routeName="Quick Fix">
+                    <QuickFixPage />
+                  </ErrorBoundary>
+                }
+              />
+              <Route
+                path="/evidence-split"
+                element={
+                  <ErrorBoundary routeName="Evidence Split">
+                    <EvidenceSplitPage />
+                  </ErrorBoundary>
+                }
+              />
+              <Route
+                path="/audit-trail"
+                element={
+                  <ErrorBoundary routeName="Audit Trail">
+                    <AuditTrailPage />
                   </ErrorBoundary>
                 }
               />

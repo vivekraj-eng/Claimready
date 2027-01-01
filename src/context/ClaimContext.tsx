@@ -19,7 +19,26 @@ const STORAGE_KEYS = {
   claims: 'claimready.v2.claims',
   activeClaimId: 'claimready.v2.activeClaimId',
   mode: 'claimready.mode',
+  auditLog: 'claimready.v2.auditLog',
 } as const;
+
+export type AuditActionType =
+  | 'sample_loaded'
+  | 'claim_added'
+  | 'recheck_run'
+  | 'patch_applied'
+  | 'bulk_patch'
+  | 'report_exported'
+  | 'data_reset';
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  action: AuditActionType;
+  claimId: string;
+  summary: string;
+  detail?: string;
+}
 
 export interface ToastMessage {
   id: number;
@@ -62,6 +81,8 @@ interface ClaimContextValue {
   loadSingleSampleClaim: (sampleId: string) => ClaimRecord | null;
   exportCurrentReport: () => void;
   resetLocalData: () => void;
+  auditLog: AuditLogEntry[];
+  logAuditEvent: (action: AuditActionType, claimId: string, summary: string, detail?: string) => void;
   toast: ToastMessage | null;
   dismissToast: () => void;
   notify: (title: string, description?: string, tone?: ToastMessage['tone']) => void;
@@ -121,6 +142,17 @@ function readInitialActiveId(initialClaims: ClaimRecord[]): string | null {
   return initialClaims[0]?.id ?? null;
 }
 
+function readInitialAuditLog(): AuditLogEntry[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.auditLog);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AuditLogEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function ClaimProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [mode, setModeState] = useState<AppMode>(readInitialMode);
@@ -132,6 +164,7 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
     readInitialActiveId(readInitialClaims()),
   );
   const [lastDelta, setLastDelta] = useState<RecheckDelta | null>(null);
+  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(readInitialAuditLog);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -208,6 +241,29 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
   }, [activeClaimId]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.auditLog, JSON.stringify(auditLog));
+    } catch {
+      // ignore
+    }
+  }, [auditLog]);
+
+  const logAuditEvent = useCallback(
+    (action: AuditActionType, claimId: string, summary: string, detail?: string) => {
+      const entry: AuditLogEntry = {
+        id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+        action,
+        claimId,
+        summary,
+        detail,
+      };
+      setAuditLog((prev) => [entry, ...prev].slice(0, 120));
+    },
+    [],
+  );
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
@@ -264,13 +320,19 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
       setClaims((prev) => [enriched, ...prev.filter((c) => c.id !== claim.id)]);
       setActiveClaimIdState(enriched.id);
       setLastDelta(null);
+      logAuditEvent(
+        'claim_added',
+        enriched.id,
+        `Added draft claim for ${enriched.patientName}`,
+        `${evaluation.openFlags.length} open flag(s) · ${evaluation.readinessScore}% ready`,
+      );
       notify(
         `${enriched.id} checked`,
         `${evaluation.openFlags.length} open flag(s) · ${evaluation.readinessScore}% ready`,
         evaluation.openFlags.length === 0 ? 'success' : 'warning',
       );
     },
-    [notify],
+    [notify, logAuditEvent],
   );
 
   const updateClaim = useCallback((id: string, updater: (claim: ClaimRecord) => ClaimRecord) => {
@@ -309,6 +371,14 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
         });
 
         const riskDropped = prevRisk > nextEval.amountAtRisk;
+        logAuditEvent(
+          'recheck_run',
+          id,
+          `Re-checked rule engine (${nextEval.readinessScore}% ready)`,
+          riskDropped
+            ? `Amount at Risk ${formatINR(prevRisk)} → ${formatINR(nextEval.amountAtRisk)}`
+            : `${nextEval.openFlags.length} open flag(s) · ${formatINR(nextEval.amountAtRisk)} at risk`,
+        );
         notify(
           riskDropped ? 'Amount at Risk reduced' : 'Claim re-checked',
           riskDropped
@@ -329,7 +399,7 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
         );
       });
     },
-    [notify],
+    [notify, logAuditEvent],
   );
 
   const removeClaim = useCallback(
@@ -364,6 +434,12 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
       setActiveClaimIdState(clone.id);
       setLastDelta(null);
       setModeState('demo');
+      logAuditEvent(
+        'sample_loaded',
+        clone.id,
+        `Loaded synthetic packet ${clone.id}`,
+        `${evaluation.openFlags.length} open flag(s) · ${formatINR(evaluation.amountAtRisk)} at risk`,
+      );
       notify(
         `Loaded ${clone.id}`,
         `${clone.patientName} · ${evaluation.openFlags.length} open flag(s)`,
@@ -371,7 +447,7 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
       );
       return clone;
     },
-    [notify],
+    [notify, logAuditEvent],
   );
 
   const loadSampleClaims = useCallback((): number => {
@@ -398,28 +474,49 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
     setActiveClaimIdState(prepared.find((c) => c.id === 'CLM-1042')?.id ?? prepared[0].id);
     setLastDelta(null);
     setModeState('demo');
+    logAuditEvent(
+      'sample_loaded',
+      'WORKSPACE',
+      `Loaded ${missing.length} synthetic sample claim(s)`,
+      missing.map((m) => m.id).join(', '),
+    );
     notify(
       missing.length === 3 ? 'Loaded 3 sample claims' : `Loaded ${missing.length} sample claim(s)`,
       'Ready for offline pre-submission QA review.',
       'success',
     );
     return missing.length;
-  }, [claims, notify]);
+  }, [claims, notify, logAuditEvent]);
 
   const exportCurrentReport = useCallback(() => {
     exportClaimsReport(claims, mode);
+    logAuditEvent(
+      'report_exported',
+      'WORKSPACE',
+      `Exported JSON QA report (${claims.length} claim(s))`,
+    );
     notify(
       'Report exported',
       `Downloaded JSON QA summary for ${claims.length} local claim(s).`,
       'success',
     );
-  }, [claims, mode, notify]);
+  }, [claims, mode, notify, logAuditEvent]);
 
   const resetLocalData = useCallback(() => {
     setClaims([]);
     setActiveClaimIdState(null);
     setSearchQuery('');
     setLastDelta(null);
+    setAuditLog([
+      {
+        id: `aud-${Date.now()}-reset`,
+        timestamp: new Date().toISOString(),
+        action: 'data_reset',
+        claimId: 'WORKSPACE',
+        summary: 'Local synthetic claims cleared',
+        detail: 'Audit log reset to clean session baseline.',
+      },
+    ]);
     try {
       localStorage.removeItem(STORAGE_KEYS.claims);
       localStorage.removeItem(STORAGE_KEYS.activeClaimId);
@@ -455,6 +552,8 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
       loadSingleSampleClaim,
       exportCurrentReport,
       resetLocalData,
+      auditLog,
+      logAuditEvent,
       toast,
       dismissToast,
       notify,
@@ -482,6 +581,8 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
       loadSingleSampleClaim,
       exportCurrentReport,
       resetLocalData,
+      auditLog,
+      logAuditEvent,
       toast,
       dismissToast,
       notify,

@@ -51,10 +51,12 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 const DESK_UTILITY_PILLS = [
-  { to: '/review?focus=fixes', path: '/review', focus: 'fixes', label: 'Quick Fix', Icon: Wrench },
-  { to: '/review?focus=evidence', path: '/review', focus: 'evidence', label: 'Evidence Split', Icon: Columns2 },
-  { to: '/reports?focus=audit', path: '/reports', focus: 'audit', label: 'Audit Trail', Icon: ClipboardCheck },
+  { to: '/quick-fix', label: 'Quick Fix', section: 'Desk Utility', Icon: Wrench },
+  { to: '/evidence-split', label: 'Evidence Split', section: 'Desk Utility', Icon: Columns2 },
+  { to: '/audit-trail', label: 'Audit Trail', section: 'Desk Utility', Icon: ClipboardCheck },
 ] as const;
+
+const NO_BACK_BUTTON_ROUTES = new Set(['/', '/quick-fix', '/evidence-split', '/audit-trail']);
 
 export function Layout({ children }: { children: ReactNode }) {
   const {
@@ -82,9 +84,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const isDashboard = location.pathname === '/';
+  const hideBackButton = NO_BACK_BUTTON_ROUTES.has(location.pathname);
   const currentNav =
     NAV_ITEMS.find((item) => (item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))) ??
+    DESK_UTILITY_PILLS.find((item) => location.pathname === item.to) ??
     NAV_ITEMS[0];
 
   const hoverMotion = prefersReducedMotion ? undefined : { y: -1 };
@@ -337,8 +340,8 @@ export function Layout({ children }: { children: ReactNode }) {
               )}
             </motion.button>
 
-            {/* Highlighted Back Button on all sub-pages */}
-            {!isDashboard && (
+            {/* Highlighted Back Button (hidden on / and standalone desk utility routes) */}
+            {!hideBackButton && (
               <motion.button
                 type="button"
                 whileHover={hoverMotion}
@@ -371,9 +374,8 @@ export function Layout({ children }: { children: ReactNode }) {
               aria-label="Desk utilities"
               className="hidden shrink-0 items-center gap-1.5 md:flex"
             >
-              {DESK_UTILITY_PILLS.map(({ to, path, focus, label, Icon }) => {
-                const params = new URLSearchParams(location.search);
-                const active = location.pathname === path && params.get('focus') === focus;
+              {DESK_UTILITY_PILLS.map(({ to, label, Icon }) => {
+                const active = location.pathname === to;
                 return (
                   <NavLink
                     key={to}
@@ -548,9 +550,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* Compact mobile quick-jump + search bar */}
         <div className="space-y-2 border-b border-border bg-surface px-4 py-2 md:hidden">
           <div className="flex items-center gap-1 rounded-control border border-border bg-surface-muted p-0.5">
-            {DESK_UTILITY_PILLS.map(({ to, path, focus, label, Icon }) => {
-              const params = new URLSearchParams(location.search);
-              const active = location.pathname === path && params.get('focus') === focus;
+            {DESK_UTILITY_PILLS.map(({ to, label, Icon }) => {
+              const active = location.pathname === to;
               return (
                 <NavLink
                   key={to}
