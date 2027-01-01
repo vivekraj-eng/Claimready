@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -74,6 +74,10 @@ export function ReviewPage() {
   const [selectedFlagId, setSelectedFlagId] = useState<string | null>(null);
   const [expandedFlagId, setExpandedFlagId] = useState<string | null>(null);
   const [copiedNote, setCopiedNote] = useState(false);
+  const [searchParams] = useSearchParams();
+  const focusParam = searchParams.get('focus');
+  const evidenceSectionRef = useRef<HTMLElement>(null);
+  const fixesSectionRef = useRef<HTMLElement>(null);
 
   // Live 5-stage AI / rule-engine pipeline state
   const [stageStates, setStageStates] = useState<Record<PipelineStageKey, StageExecutionState>>(INITIAL_STAGE_STATES);
@@ -117,6 +121,32 @@ export function ReviewPage() {
     setPipelineResult(null);
     setStageStates(INITIAL_STAGE_STATES);
   }, [activeClaim?.id, activeClaim?.statedBillTotal, activeClaim?.roomRentPerDay, activeClaim?.admissionDate, activeClaim?.dischargeDate]);
+
+  // Honor top-bar desk utility pills (?focus=fixes | ?focus=evidence)
+  useEffect(() => {
+    if (!activeClaim || !evaluation || !focusParam) return;
+    if (focusParam === 'fixes') {
+      const firstOpen = evaluation.openFlags[0];
+      if (firstOpen) {
+        setSelectedFlagId(firstOpen.id);
+        setExpandedFlagId(firstOpen.id);
+      }
+      fixesSectionRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    } else if (focusParam === 'evidence') {
+      const firstOpen = evaluation.openFlags[0];
+      if (firstOpen) {
+        setSelectedFlagId(firstOpen.id);
+        setActiveDocTab(firstOpen.sourceDoc);
+      }
+      evidenceSectionRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  }, [focusParam, activeClaim?.id]);
 
   const handleRunPipeline = useCallback(async () => {
     if (!activeClaim || !policy) return;
@@ -470,7 +500,13 @@ export function ReviewPage() {
       {/* Split-Screen Workspace */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* LEFT PANEL: Tabbed Document & Evidence Viewer */}
-        <section className="flex flex-col overflow-hidden rounded-card border border-border bg-surface-elevated lg:col-span-6">
+        <section
+          ref={evidenceSectionRef}
+          className={cn(
+            'flex flex-col overflow-hidden rounded-card border bg-surface-elevated transition-colors lg:col-span-6',
+            focusParam === 'evidence' ? 'border-accent' : 'border-border',
+          )}
+        >
           {/* Document Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto border-b border-border bg-surface px-3 pt-2.5">
             {DOC_TABS.map(({ key, label, Icon }) => {
@@ -764,7 +800,13 @@ export function ReviewPage() {
         </section>
 
         {/* RIGHT PANEL: Readiness Ring, Risk Summary, Flags & Inline Fixes */}
-        <section className="space-y-4 lg:col-span-6">
+        <section
+          ref={fixesSectionRef}
+          className={cn(
+            'space-y-4 rounded-card lg:col-span-6',
+            focusParam === 'fixes' && 'ring-1 ring-accent/40 ring-offset-2 ring-offset-canvas',
+          )}
+        >
           {/* Score & Actions Card */}
           <div className="rounded-card border border-border bg-surface-elevated p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

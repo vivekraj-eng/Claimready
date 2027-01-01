@@ -6,9 +6,9 @@ import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
+  Columns2,
   DatabaseBackup,
   Download,
-  FileCheck2,
   FilePlus2,
   History,
   Info,
@@ -24,6 +24,7 @@ import {
   Sun,
   Wifi,
   WifiOff,
+  Wrench,
   X,
 } from 'lucide-react';
 import { BackgroundGrid } from '@/components/BackgroundGrid';
@@ -49,10 +50,10 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/about', label: 'About', shortLabel: 'About', section: 'Reference', Icon: Info },
 ];
 
-const QUICK_JUMP_TABS = [
-  { to: '/', label: 'Dashboard', Icon: LayoutDashboard },
-  { to: '/review', label: 'Review', Icon: FileCheck2 },
-  { to: '/reports', label: 'Reports', Icon: BarChart3 },
+const DESK_UTILITY_PILLS = [
+  { to: '/review?focus=fixes', path: '/review', focus: 'fixes', label: 'Quick Fix', Icon: Wrench },
+  { to: '/review?focus=evidence', path: '/review', focus: 'evidence', label: 'Evidence Split', Icon: Columns2 },
+  { to: '/reports?focus=audit', path: '/reports', focus: 'audit', label: 'Audit Trail', Icon: ClipboardCheck },
 ] as const;
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -363,20 +364,20 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          {/* Center: Quick-Jump Pills + Compact Search Bar */}
+          {/* Center: 3 Non-Duplicate Desk Utility Pills + Compact Search Bar */}
           <div className="hidden min-w-0 flex-1 items-center justify-center gap-2 md:flex">
-            {/* 3 visible quick-jump pill buttons beside search bar */}
+            {/* 3 distinct desk utilities beside search bar */}
             <nav
-              aria-label="Quick navigation"
+              aria-label="Desk utilities"
               className="hidden shrink-0 items-center gap-1.5 md:flex"
             >
-              {QUICK_JUMP_TABS.map(({ to, label, Icon }) => {
-                const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+              {DESK_UTILITY_PILLS.map(({ to, path, focus, label, Icon }) => {
+                const params = new URLSearchParams(location.search);
+                const active = location.pathname === path && params.get('focus') === focus;
                 return (
                   <NavLink
                     key={to}
                     to={to}
-                    end={to === '/'}
                     className={cn(
                       'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:px-3',
                       active
@@ -547,20 +548,20 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* Compact mobile quick-jump + search bar */}
         <div className="space-y-2 border-b border-border bg-surface px-4 py-2 md:hidden">
           <div className="flex items-center gap-1 rounded-control border border-border bg-surface-muted p-0.5">
-            {QUICK_JUMP_TABS.map(({ to, label, Icon }) => {
-              const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+            {DESK_UTILITY_PILLS.map(({ to, path, focus, label, Icon }) => {
+              const params = new URLSearchParams(location.search);
+              const active = location.pathname === path && params.get('focus') === focus;
               return (
                 <NavLink
                   key={to}
                   to={to}
-                  end={to === '/'}
                   className={cn(
-                    'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1.5 text-xs font-medium transition-colors',
-                    active ? 'bg-accent text-accent-foreground' : 'text-text-secondary',
+                    'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-[7px] px-2 py-1.5 text-[11px] font-medium transition-colors',
+                    active ? 'bg-blue-600 text-white' : 'text-text-secondary',
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
+                  <Icon className="h-3 w-3 shrink-0" />
+                  <span>{label}</span>
                 </NavLink>
               );
             })}

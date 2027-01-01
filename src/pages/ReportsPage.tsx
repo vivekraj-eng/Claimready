@@ -1,12 +1,27 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BarChart3, DatabaseBackup, Download, FilePlus2 } from 'lucide-react';
+import { BarChart3, ClipboardCheck, DatabaseBackup, Download, FilePlus2 } from 'lucide-react';
+import { StatusBadge } from '@/components/StatusBadge';
 import { useClaims } from '@/context/ClaimContext';
 import { evaluateClaim, formatINR } from '@/lib/ruleEngine';
+import { cn } from '@/lib/utils';
 
 export function ReportsPage() {
   const { claims, loadSampleClaims, exportCurrentReport } = useClaims();
+  const [searchParams] = useSearchParams();
+  const focusAudit = searchParams.get('focus') === 'audit';
+  const auditSectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (focusAudit && auditSectionRef.current) {
+      auditSectionRef.current.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  }, [focusAudit, claims.length, prefersReducedMotion]);
 
   const hoverMotion = prefersReducedMotion ? undefined : { y: -1 };
   const tapMotion = prefersReducedMotion ? undefined : { scale: 0.97 };
@@ -120,6 +135,72 @@ export function ReportsPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section
+            ref={auditSectionRef}
+            className={cn(
+              'overflow-hidden rounded-card border bg-surface-elevated transition-colors',
+              focusAudit ? 'border-accent' : 'border-border',
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-4">
+              <div className="flex items-center gap-2">
+                <ClipboardCheck className="h-4 w-4 text-accent" />
+                <h3 className="text-sm font-semibold text-text-primary">
+                  Verification &amp; Submission Audit Trail
+                </h3>
+              </div>
+              <span className="text-[11px] text-text-muted">
+                Local QA log · never auto-submits or approves claims
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-surface-muted uppercase tracking-wide text-text-muted">
+                  <tr>
+                    <th className="px-5 py-2.5 font-medium">Claim</th>
+                    <th className="px-5 py-2.5 font-medium">Status</th>
+                    <th className="px-5 py-2.5 font-medium">Readiness</th>
+                    <th className="px-5 py-2.5 font-medium">Docs</th>
+                    <th className="px-5 py-2.5 text-right font-medium">At Risk</th>
+                    <th className="px-5 py-2.5 font-medium">Last Checked</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {evaluations.map(({ claim, evaluation }) => (
+                    <tr key={claim.id} className="hover:bg-surface-muted/40">
+                      <td className="whitespace-nowrap px-5 py-3">
+                        <span className="font-mono font-bold text-text-primary">{claim.id}</span>
+                        <span className="ml-2 text-text-muted">{claim.policyNumber}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3">
+                        <StatusBadge status={evaluation.status} />
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 font-medium text-text-primary">
+                        {evaluation.readinessScore}% ({evaluation.passedChecks}/{evaluation.totalChecks})
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-text-secondary">
+                        {claim.documents.length} file(s)
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-right font-semibold text-text-primary">
+                        {formatINR(evaluation.amountAtRisk)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-text-muted">
+                        {claim.lastCheckedAt
+                          ? new Date(claim.lastCheckedAt).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : 'Not yet re-checked'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </section>
         </>
