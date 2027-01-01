@@ -21,10 +21,18 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { AgentPipelineTimeline } from '@/components/AgentPipelineTimeline';
 import { ReadinessRing } from '@/components/ReadinessRing';
 import { FlagSeverityBadge, StatusBadge } from '@/components/StatusBadge';
 import { useClaims } from '@/context/ClaimContext';
 import { getPolicyById } from '@/data/samplePolicies';
+import {
+  PIPELINE_STAGE_META,
+  runClaimPipeline,
+  type PipelineRunResult,
+  type PipelineStageKey,
+  type StageExecutionState,
+} from '@/lib/aiPipeline';
 import { buildClarificationNote, evaluateClaim, formatDateShort, formatINR } from '@/lib/ruleEngine';
 import { cn, formatBytes } from '@/lib/utils';
 import type { ClaimRecord, DocType, RuleFlag } from '@/types/claim';
@@ -36,9 +44,18 @@ const DOC_TABS: { key: DocType; label: string; Icon: typeof CreditCard }[] = [
   { key: 'policy_clauses', label: 'Policy Clauses', Icon: BookOpen },
 ];
 
+const INITIAL_STAGE_STATES: Record<PipelineStageKey, StageExecutionState> = {
+  intake: 'pending',
+  extraction: 'pending',
+  policy: 'pending',
+  consistency: 'pending',
+  fix: 'pending',
+};
+
 export function ReviewPage() {
   const {
     claims,
+    mode,
     activeClaimId,
     setActiveClaimId,
     updateClaim,
@@ -57,6 +74,12 @@ export function ReviewPage() {
   const [selectedFlagId, setSelectedFlagId] = useState<string | null>(null);
   const [expandedFlagId, setExpandedFlagId] = useState<string | null>(null);
   const [copiedNote, setCopiedNote] = useState(false);
+
+  // Live 5-stage AI / rule-engine pipeline state
+  const [stageStates, setStageStates] = useState<Record<PipelineStageKey, StageExecutionState>>(INITIAL_STAGE_STATES);
+  const [pipelineResult, setPipelineResult] = useState<PipelineRunResult | null>(null);
+  const [pipelineRunning, setPipelineRunning] = useState(false);
+  const pipelineRunIdRef = useRef(0);
 
   // Inline edit draft states
   const [billTotalDraft, setBillTotalDraft] = useState('');
@@ -89,7 +112,71 @@ export function ReviewPage() {
     setDisDateDraft(activeClaim.dischargeDate);
     setSelectedFlagId(null);
     setExpandedFlagId(null);
+    pipelineRunIdRef.current += 1;
+    setPipelineRunning(false);
+    setPipelineResult(null);
+    setStageStates(INITIAL_STAGE_STATES);
   }, [activeClaim?.id, activeClaim?.statedBillTotal, activeClaim?.roomRentPerDay, activeClaim?.admissionDate, activeClaim?.dischargeDate]);
+
+  const handleRunPipeline = useCallback(async () => {
+    if (!activeClaim || !policy) return;
+    const runId = pipelineRunIdRef.current + 1;
+    pipelineRunIdRef.current = runId;
+
+    setPipelineRunning(true);
+    setPipelineResult(null);
+    setStageStates({
+      intake: 'running',
+      extraction: 'pending',
+      policy: 'pending',
+      consistency: 'pending',
+      fix: 'pending',
+    });
+
+    const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const pipelinePromise = runClaimPipeline(activeClaim, policy, mode);
+
+    // Animate progress through the first 4 stages cleanly while waiting
+    for (let i = 0; i < PIPELINE_STAGE_META.length - 1; i += 1) {
+      await delay(prefersReducedMotion ? 20 : 180);
+      if (pipelineRunIdRef.current !== runId) return;
+      const doneKey = PIPELINE_STAGE_META[i].key;
+      const nextKey = PIPELINE_STAGE_META[i + 1].key;
+      setStageStates((prev) => ({
+        ...prev,
+        [doneKey]: mode === 'demo' ? 'fallback' : 'running',
+        [nextKey]: 'running',
+      }));
+    }
+
+    const result = await pipelinePromise;
+    if (pipelineRunIdRef.current !== runId) return;
+
+    const finalState: StageExecutionState = result.fallbackActive ? 'fallback' : 'done';
+    setStageStates({
+      intake: finalState,
+      extraction: finalState,
+      policy: finalState,
+      consistency: finalState,
+      fix: finalState,
+    });
+    setPipelineResult(result);
+    setPipelineRunning(false);
+
+    if (result.fallbackActive) {
+      notify(
+        'Demo Mode — Fallback Active',
+        result.fallbackReason ?? 'Deterministic rule engine completed all 5 stages offline.',
+        'warning',
+      );
+    } else {
+      notify(
+        'AI Pipeline Complete',
+        '5 stages validated with Zod and anchored to deterministic rule-engine math.',
+        'success',
+      );
+    }
+  }, [activeClaim, policy, mode, prefersReducedMotion, notify]);
 
   // Snapshot before-fix risk for live delta banner
   const handleRecheck = useCallback(() => {
@@ -963,6 +1050,14 @@ export function ReviewPage() {
           </div>
         </section>
       </div>
+
+      {/* Live 5-Stage Agent Pipeline Timeline */}
+      <AgentPipelineTimeline
+        stageStates={stageStates}
+        result={pipelineResult}
+        running={pipelineRunning}
+        onRun={handleRunPipeline}
+      />
     </div>
   );
 }

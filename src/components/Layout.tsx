@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   DatabaseBackup,
   Download,
+  FileCheck2,
   FilePlus2,
   History,
   Info,
@@ -50,7 +51,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 const QUICK_JUMP_TABS = [
   { to: '/', label: 'Dashboard', Icon: LayoutDashboard },
-  { to: '/review', label: 'Review', Icon: ClipboardCheck },
+  { to: '/review', label: 'Review', Icon: FileCheck2 },
   { to: '/reports', label: 'Reports', Icon: BarChart3 },
 ] as const;
 
@@ -362,12 +363,12 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          {/* Center: Quick-Jump Pills + Global Search */}
-          <div className="hidden min-w-0 flex-1 items-center justify-center gap-2.5 md:flex">
-            {/* Compact segmented quick-nav tabs */}
+          {/* Center: Quick-Jump Pills + Compact Search Bar */}
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-2 md:flex">
+            {/* 3 visible quick-jump pill buttons beside search bar */}
             <nav
               aria-label="Quick navigation"
-              className="hidden shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-muted p-0.5 xl:flex"
+              className="hidden shrink-0 items-center gap-1.5 md:flex"
             >
               {QUICK_JUMP_TABS.map(({ to, label, Icon }) => {
                 const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
@@ -377,26 +378,21 @@ export function Layout({ children }: { children: ReactNode }) {
                     to={to}
                     end={to === '/'}
                     className={cn(
-                      'relative inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2.5 text-xs font-medium transition-colors',
-                      active ? 'text-accent-foreground' : 'text-text-secondary hover:text-text-primary',
+                      'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:px-3',
+                      active
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-border bg-surface text-text-secondary hover:-translate-y-0.5 hover:border-accent/40 hover:text-text-primary',
                     )}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="top-quick-nav-pill"
-                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
-                        className="absolute inset-0 rounded-[8px] bg-accent"
-                      />
-                    )}
-                    <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
-                    <span className="relative z-10">{label}</span>
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{label}</span>
                   </NavLink>
                 );
               })}
             </nav>
 
-            {/* Search bar */}
-            <form onSubmit={handleSearchSubmit} className="w-full max-w-[300px]" role="search">
+            {/* Compact search bar */}
+            <form onSubmit={handleSearchSubmit} className="min-w-[140px] flex-1 max-w-xs lg:max-w-sm" role="search">
               <div className="relative flex w-full items-center">
                 <Search
                   className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-text-muted"
@@ -409,7 +405,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search claim ID, patient, policy..."
                   aria-label="Global claim search"
-                  className="h-9 w-full rounded-control border border-border bg-surface-muted pl-8 pr-16 text-xs text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
+                  className="h-9 w-full rounded-control border border-border bg-surface-muted pl-8 pr-14 text-xs text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
                 />
                 <div className="absolute right-2 flex items-center gap-1">
                   {searchQuery ? (
@@ -433,7 +429,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       </button>
                     </>
                   ) : (
-                    <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-text-muted">
+                    <kbd className="hidden rounded border border-border bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-text-muted lg:inline">
                       Ctrl+K
                     </kbd>
                   )}
@@ -467,7 +463,7 @@ export function Layout({ children }: { children: ReactNode }) {
               ) : (
                 <Wifi className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span className="hidden sm:inline">
+              <span className="hidden xl:inline">
                 {mode === 'demo' ? 'Demo Mode' : 'Live Mode'}
               </span>
             </motion.button>
