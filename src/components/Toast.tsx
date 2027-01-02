@@ -7,7 +7,7 @@ export function Toast() {
   const { toast, dismissToast } = useClaims();
 
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm flex-col items-end">
+    <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm flex-col items-end print:hidden">
       <AnimatePresence mode="wait">
         {toast && (
           <motion.div

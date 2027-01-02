@@ -160,7 +160,21 @@ export default async function handler(req: MinimalReq, res: MinimalRes): Promise
     return;
   }
 
-  const parsedInput = RequestSchema.safeParse(req.body);
+  let rawBody: unknown = req.body;
+  if (typeof rawBody === 'string') {
+    try {
+      rawBody = JSON.parse(rawBody);
+    } catch {
+      res.status(400).json({
+        ok: false,
+        fallbackRecommended: true,
+        error: 'Malformed JSON request body.',
+      });
+      return;
+    }
+  }
+
+  const parsedInput = RequestSchema.safeParse(rawBody);
   if (!parsedInput.success) {
     res.status(400).json({
       ok: false,
@@ -170,7 +184,7 @@ export default async function handler(req: MinimalReq, res: MinimalRes): Promise
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     res.status(503).json({
       ok: false,

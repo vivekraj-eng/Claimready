@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BarChart3, ClipboardCheck, DatabaseBackup, Download, FilePlus2 } from 'lucide-react';
+import { BarChart3, ClipboardCheck, DatabaseBackup, Download, FilePlus2, Printer } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useClaims } from '@/context/ClaimContext';
 import { evaluateClaim, formatINR } from '@/lib/ruleEngine';
@@ -47,16 +47,28 @@ export function ReportsPage() {
             Live metrics computed strictly from claims currently stored in your local workspace — <strong>zero fabricated statistics</strong>.
           </p>
         </div>
-        <motion.button
-          type="button"
-          whileHover={hoverMotion}
-          whileTap={tapMotion}
-          onClick={exportCurrentReport}
-          className="inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
-        >
-          <Download className="h-4 w-4" />
-          Export JSON Report
-        </motion.button>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <motion.button
+            type="button"
+            whileHover={hoverMotion}
+            whileTap={tapMotion}
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-control border border-border bg-surface px-3.5 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-surface-muted"
+          >
+            <Printer className="h-4 w-4 text-accent" />
+            Print QA Summary
+          </motion.button>
+          <motion.button
+            type="button"
+            whileHover={hoverMotion}
+            whileTap={tapMotion}
+            onClick={exportCurrentReport}
+            className="inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
+          >
+            <Download className="h-4 w-4" />
+            Export Current Report
+          </motion.button>
+        </div>
       </section>
 
       {claims.length === 0 ? (

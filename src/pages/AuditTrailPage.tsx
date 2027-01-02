@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Download,
   History,
+  Printer,
   ShieldAlert,
   Square,
 } from 'lucide-react';
@@ -97,16 +98,28 @@ export function AuditTrailPage() {
           </p>
         </div>
 
-        <motion.button
-          type="button"
-          whileHover={hoverMotion}
-          whileTap={tapMotion}
-          onClick={handleExportAudit}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
-        >
-          <Download className="h-4 w-4" />
-          Export Audit JSON
-        </motion.button>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <motion.button
+            type="button"
+            whileHover={hoverMotion}
+            whileTap={tapMotion}
+            onClick={() => window.print()}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-control border border-border bg-surface px-3.5 text-sm font-medium text-text-primary transition-colors hover:bg-surface-muted"
+          >
+            <Printer className="h-4 w-4 text-accent" />
+            Print QA Summary
+          </motion.button>
+          <motion.button
+            type="button"
+            whileHover={hoverMotion}
+            whileTap={tapMotion}
+            onClick={handleExportAudit}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+          >
+            <Download className="h-4 w-4" />
+            Export Audit JSON
+          </motion.button>
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

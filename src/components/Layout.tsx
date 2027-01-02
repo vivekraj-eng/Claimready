@@ -190,7 +190,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Left Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-border bg-surface transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-border bg-surface transition-all duration-200 print:hidden lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
           sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[238px]',
           mobileMenuOpen ? 'w-[238px] translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
@@ -310,7 +310,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Main Column */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Header Bar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2.5 border-b border-border bg-surface px-3.5 sm:px-5">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2.5 border-b border-border bg-surface px-3.5 print:hidden sm:px-5">
           {/* Left: Sidebar toggle + Highlighted Back Button + Breadcrumb */}
           <div className="flex min-w-0 items-center gap-2">
             <motion.button
@@ -548,7 +548,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
 
         {/* Compact mobile quick-jump + search bar */}
-        <div className="space-y-2 border-b border-border bg-surface px-4 py-2 md:hidden">
+        <div className="space-y-2 border-b border-border bg-surface px-4 py-2 print:hidden md:hidden">
           <div className="flex items-center gap-1 rounded-control border border-border bg-surface-muted p-0.5">
             {DESK_UTILITY_PILLS.map(({ to, label, Icon }) => {
               const active = location.pathname === to;

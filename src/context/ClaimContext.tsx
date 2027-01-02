@@ -489,18 +489,23 @@ export function ClaimProvider({ children }: { children: ReactNode }) {
   }, [claims, notify, logAuditEvent]);
 
   const exportCurrentReport = useCallback(() => {
-    exportClaimsReport(claims, mode);
+    const active = claims.find((c) => c.id === activeClaimId) ?? claims[0] ?? null;
+    exportClaimsReport(claims, mode, active?.id ?? null);
     logAuditEvent(
       'report_exported',
-      'WORKSPACE',
-      `Exported JSON QA report (${claims.length} claim(s))`,
+      active?.id ?? 'WORKSPACE',
+      active
+        ? `Exported active QA report for ${active.id} (${claims.length} total)`
+        : `Exported empty JSON QA report`,
     );
     notify(
       'Report exported',
-      `Downloaded JSON QA summary for ${claims.length} local claim(s).`,
+      active
+        ? `Downloaded JSON report for ${active.id} (flags, readiness score, and INR risk).`
+        : 'Downloaded empty JSON QA report snapshot.',
       'success',
     );
-  }, [claims, mode, notify, logAuditEvent]);
+  }, [claims, mode, activeClaimId, notify, logAuditEvent]);
 
   const resetLocalData = useCallback(() => {
     setClaims([]);

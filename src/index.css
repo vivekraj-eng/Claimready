@@ -116,3 +116,39 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--text-muted);
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .dark {
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-muted: #f5f5f7;
+    --border-hairline: #d1d5db;
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #6b7280;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  section,
+  article,
+  tr {
+    break-inside: avoid;
+  }
+}

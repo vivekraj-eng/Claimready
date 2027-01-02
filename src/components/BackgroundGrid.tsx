@@ -12,7 +12,7 @@ export function BackgroundGrid() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none print:hidden"
     >
       {/* Static faint line grid */}
       <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">

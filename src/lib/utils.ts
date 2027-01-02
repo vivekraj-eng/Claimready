@@ -15,7 +15,11 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function exportClaimsReport(claims: ClaimRecord[], mode: 'demo' | 'live'): void {
+export function exportClaimsReport(
+  claims: ClaimRecord[],
+  mode: 'demo' | 'live',
+  activeClaimId?: string | null,
+): void {
   const enriched = claims.map((claim) => {
     const evaluation = evaluateClaim(claim);
     return {
@@ -24,12 +28,27 @@ export function exportClaimsReport(claims: ClaimRecord[], mode: 'demo' | 'live')
     };
   });
 
+  const activeEntry =
+    enriched.find((c) => c.id === activeClaimId) ?? enriched[0] ?? null;
+
   const payload = {
     application: 'ClaimReady',
     disclaimer: 'Pre-submission claim QA only. Never approves or rejects claims. Synthetic/local data.',
     currency: 'INR',
     mode,
     exportedAt: new Date().toISOString(),
+    activeClaim: activeEntry
+      ? {
+          id: activeEntry.id,
+          patientName: activeEntry.patientName,
+          policyNumber: activeEntry.policyNumber,
+          status: activeEntry.evaluation.status,
+          readinessScore: activeEntry.evaluation.readinessScore,
+          amountAtRiskINR: activeEntry.evaluation.amountAtRisk,
+          openFlagsCount: activeEntry.evaluation.openFlags.length,
+          flags: activeEntry.evaluation.openFlags,
+        }
+      : null,
     summary: {
       totalClaims: enriched.length,
       readyCount: enriched.filter((c) => c.evaluation.status === 'ready').length,
@@ -44,8 +63,9 @@ export function exportClaimsReport(claims: ClaimRecord[], mode: 'demo' | 'live')
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
+  const suffix = activeEntry ? `${activeEntry.id.toLowerCase()}-` : '';
   link.href = url;
-  link.download = `claimready-qa-report-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `claimready-qa-report-${suffix}${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
