@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { AgentPipelineTimeline } from '@/components/AgentPipelineTimeline';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { ReadinessRing } from '@/components/ReadinessRing';
 import { FlagSeverityBadge, StatusBadge } from '@/components/StatusBadge';
 import { useClaims } from '@/context/ClaimContext';
@@ -67,8 +68,8 @@ export function ReviewPage() {
   } = useClaims();
 
   const prefersReducedMotion = useReducedMotion();
-  const hoverMotion = prefersReducedMotion ? undefined : { y: -1 };
-  const tapMotion = prefersReducedMotion ? undefined : { scale: 0.97 };
+  const hoverMotion = prefersReducedMotion ? undefined : { y: -2 };
+  const tapMotion = prefersReducedMotion ? undefined : { scale: 0.98 };
 
   const [activeDocTab, setActiveDocTab] = useState<DocType>('itemized_bill');
   const [selectedFlagId, setSelectedFlagId] = useState<string | null>(null);
@@ -812,16 +813,20 @@ export function ReviewPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
                 <ReadinessRing score={evaluation.readinessScore} />
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
                     Amount at Risk
                   </p>
-                  <p className="text-2xl font-bold tracking-tight text-text-primary">
-                    {formatINR(evaluation.amountAtRisk)}
+                  <p className="text-2xl font-bold tracking-tight">
+                    <span className="highlight-mark">
+                      <AnimatedNumber value={evaluation.amountAtRisk} format={formatINR} />
+                    </span>
                   </p>
                   <p className="text-xs text-text-secondary">
-                    {evaluation.passedChecks}/{evaluation.totalChecks} checks passed ·{' '}
-                    <strong>{evaluation.openFlags.length} open flag{evaluation.openFlags.length === 1 ? '' : 's'}</strong>
+                    <span className="highlight-mark text-[11px]">
+                      {evaluation.passedChecks}/{evaluation.totalChecks} checks passed
+                    </span>{' '}
+                    · <strong><AnimatedNumber value={evaluation.openFlags.length} /> open flag{evaluation.openFlags.length === 1 ? '' : 's'}</strong>
                   </p>
                 </div>
               </div>
@@ -1087,7 +1092,8 @@ export function ReviewPage() {
           <div className="flex items-start gap-2.5 rounded-card border border-border bg-surface-elevated p-3.5 text-xs leading-relaxed text-text-secondary">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             <span>
-              Pre-submission QA assist only. ClaimReady highlights <strong>preventable denials</strong> using deterministic rules and never approves or rejects claims.
+              Pre-submission QA assist only. ClaimReady highlights{' '}
+              <span className="highlight-mark">preventable denials</span> using deterministic rules and never approves or rejects claims.
             </span>
           </div>
         </section>

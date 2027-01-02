@@ -20,8 +20,8 @@ export function ReadinessRing({ score, size = 108, strokeWidth = 9 }: ReadinessR
   const strokeColor =
     clamped === 100
       ? 'var(--status-green-text)'
-      : clamped >= 70
-        ? 'var(--status-amber-text)'
+      : clamped >= 50
+        ? 'var(--amber)'
         : 'var(--status-red-text)';
 
   return (

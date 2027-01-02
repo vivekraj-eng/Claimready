@@ -20,7 +20,12 @@ export default {
           DEFAULT: 'var(--accent)',
           hover: 'var(--accent-hover)',
           soft: 'var(--accent-soft)',
-          foreground: '#FFFFFF',
+          foreground: '#FFFDF9',
+        },
+        ambermark: {
+          DEFAULT: 'var(--amber)',
+          soft: 'var(--amber-soft)',
+          border: 'var(--amber-border)',
         },
         status: {
           green: {

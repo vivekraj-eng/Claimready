@@ -90,8 +90,8 @@ export function Layout({ children }: { children: ReactNode }) {
     DESK_UTILITY_PILLS.find((item) => location.pathname === item.to) ??
     NAV_ITEMS[0];
 
-  const hoverMotion = prefersReducedMotion ? undefined : { y: -1 };
-  const tapMotion = prefersReducedMotion ? undefined : { scale: 0.97 };
+  const hoverMotion = prefersReducedMotion ? undefined : { y: -2 };
+  const tapMotion = prefersReducedMotion ? undefined : { scale: 0.98 };
 
   // Ctrl+K / Cmd+K global search focus shortcut + Escape to close menus
   useEffect(() => {
@@ -348,7 +348,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 whileTap={tapMotion}
                 onClick={handleBack}
                 aria-label="Go back"
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control border border-accent/30 bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control border border-ambermark-border/60 bg-ambermark-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ambermark"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Back</span>
@@ -383,8 +383,8 @@ export function Layout({ children }: { children: ReactNode }) {
                     className={cn(
                       'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:px-3',
                       active
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-border bg-surface text-text-secondary hover:-translate-y-0.5 hover:border-accent/40 hover:text-text-primary',
+                        ? 'border-accent bg-accent text-accent-foreground'
+                        : 'border-border bg-surface text-text-secondary hover:-translate-y-0.5 hover:border-ambermark-border hover:text-text-primary',
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -408,7 +408,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search claim ID, patient, policy..."
                   aria-label="Global claim search"
-                  className="h-9 w-full rounded-control border border-border bg-surface-muted pl-8 pr-14 text-xs text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
+                  className="h-9 w-full rounded-control border border-border bg-surface-muted pl-8 pr-14 text-xs text-text-primary placeholder:text-text-muted transition-colors focus:border-ambermark-border focus:bg-surface focus:outline-none focus:ring-2 focus:ring-ambermark/30"
                 />
                 <div className="absolute right-2 flex items-center gap-1">
                   {searchQuery ? (
@@ -558,7 +558,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   to={to}
                   className={cn(
                     'flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-[7px] px-2 py-1.5 text-[11px] font-medium transition-colors',
-                    active ? 'bg-blue-600 text-white' : 'text-text-secondary',
+                    active ? 'bg-accent text-accent-foreground' : 'text-text-secondary',
                   )}
                 >
                   <Icon className="h-3 w-3 shrink-0" />
